@@ -40,7 +40,7 @@ PRODUCT=MEDSEA_ANALYSISFORECAST_BGC_006_014
 
 
 
-case $TYPE in 
+case $TYPE in
    "BIOL" ) dataset=cmems_mod_med_bgc-bio_anfc_4.2km_P1M-m_202611 ;;
    "CARB" ) dataset=cmems_mod_med_bgc-car_anfc_4.2km_P1M-m_202611 ;;
    "NUTR" ) dataset=cmems_mod_med_bgc-nut_anfc_4.2km_P1M-m_202611 ;;
@@ -48,10 +48,11 @@ case $TYPE in
    "CO2F" ) dataset=cmems_mod_med_bgc-co2_anfc_4.2km_P1M-m_202611 ;;
    "EXCO" ) dataset=cmems_mod_med_bgc-optics_anfc_4.2km_P1M-m_202611 ;;
    * )  echo Wrong type ; usage; exit 1 ;;
-esac   
+esac
 
 YYYY=${MONTH:0:4}
-aws s3 ls --endpoint-url https://s3.waw3-1.cloudferro.com --no-sign-request s3://mdl-native-12/native/MEDSEA_ANALYSISFORECAST_BGC_006_014/${dataset}/${YYYY}/ | grep ${MONTH}_m-OGS | awk '{print $4}'
+endpoint="s3://mdl-native-12/native/MEDSEA_ANALYSISFORECAST_BGC_006_014/${dataset}/${YYYY}/"
+aws s3 ls --endpoint-url https://s3.waw3-1.cloudferro.com --no-sign-request ${endpoint} | grep ${MONTH}01_m-OGS | awk '{print $4}'
 
 
 
