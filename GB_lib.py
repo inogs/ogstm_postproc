@@ -150,7 +150,7 @@ def MoreRecent(file1,file2):
     return A>B
 
 def is_a_phys_file(filename):
-    return filename.endswith("phys.nc")
+    return str(filename).endswith("phys.nc")
 def is_a_forcing_file(filename):
     return os.path.basename(filename)[0] in ["U","V","W","T"]
 

@@ -18,14 +18,14 @@ unset I_MPI_PMI_LIBRARY
 export UCX_TLS=ib
 export SLURM_PMIX_DIRECT_CONN_UCX=false
 
-export OPA_HOME=TRANSITION_24
+export OPA_HOME=RA_24
 
-export    MASKFILE=$CINECA_SCRATCH/$OPA_HOME/wrkdir/MODEL/meshmask.nc
+export    MASKFILE=/g100_work/OGS_test2528/RA_24_2027/SETUP/MASK/CMCC/meshmask_CMCC.nc
 export  KCOASTFILE=$CINECA_SCRATCH/$OPA_HOME/wrkdir/MODEL/mapser.npy
 
 
-MODEL_AVEDIR=$CINECA_SCRATCH/$OPA_HOME/wrkdir/MODEL/AVE_FREQ_1/
-      OUTDIR=$CINECA_SCRATCH/$OPA_HOME/wrkdir/POSTPROC/output/AVE_FREQ_1/
+MODEL_AVEDIR=/g100_work/OGS_test2528/RA_24_2027/SETUP/FORCINGS/READY_FOR_MODEL/
+      OUTDIR=$CINECA_SCRATCH/$OPA_HOME/wrkdir/POSTPROC/output/PHYS
 
      TMP_DIR=$OUTDIR/TMP
         TMPS=$OUTDIR/TMPS
@@ -45,17 +45,26 @@ my_prex_or_die "python metrics_2d_percentiles.py -i $METRICS_2D -o $PERCENTILES_
 my_prex_or_die "python metrics_2d_percentiles_plot.py -i $PERCENTILES_DIR -o $PLOTDIR -n $RUNNAME"
 
 
-# TODO: python timelist_generator.py -l ave*N1p.nc -i $MODEL_AVEDIR -o $OUTDIR/STAT_PROFILES/
+## TODO: python timelist_generator.py -l ave*N1p.nc -i $MODEL_AVEDIR -o $OUTDIR/STAT_PROFILES/
 my_prex_or_die "mpirun -np 30  python var_aggregator.py -l ave*N1p.nc -i $MODEL_AVEDIR -d VarDescriptor_1.xml -t $TMP_DIR  -c $CHLSUP_DIR -m $MASKFILE"
 my_prex_or_die "mpirun -np 32 python aveScan.py  -l ave*nc     -i $MODEL_AVEDIR -f N1p -a $TMP_DIR -d VarDescriptor_1.xml -o $OUTDIR -t $TMPS  -s " # -p punti.dat
+my_prex_or_die "rm -rf $TMPS"
 
-ANS=$?
-#---------- cleaning
-if [ $ANS == 0 ] ; then  
-   cd $TMPS
-   rm -f tmp.*
-   cd $SLURM_SUBMIT_DIR
-fi
+my_prex_or_die "mpirun -np 30 python compact_profiles.py -i $OUTDIR/STAT_PROFILES/ -o $OUTDIR/STAT_PROFILES/"
+
+######## PHYS aveScan  ######################################################
+
+export    MASKFILE=/g100_work/OGS_test2528/RA_24_2027/SETUP/MASK/CMCC/meshmask_CMCC.nc
+MODEL_AVEDIR=/g100_work/OGS_test2528/RA_24_2027/SETUP/FORCINGS/READY_FOR_MODEL/
+      OUTDIR=$CINECA_SCRATCH/$OPA_HOME/wrkdir/POSTPROC/output/PHYS
+
+     TMP_DIR=$OUTDIR/TMP
+        TMPS=$OUTDIR/TMPS
+
+export BASINS='Atl'
+my_prex_or_die "mpirun python aveScan.py  -l T1995*nc  -i $MODEL_AVEDIR -a $TMP_DIR -d VarDescriptor_phys.xml -o $OUTDIR -t $TMPS --ionames IOnames_phys.xml --yyyy-mm -s " # -p punti.dat
+
+my_prex_or_die "rm -rf $TMPS"
 my_prex_or_die "mpirun -np 30 python compact_profiles.py -i $OUTDIR/STAT_PROFILES/ -o $OUTDIR/STAT_PROFILES/"
 
 ########  LOW FREQUENCY ######################################################
