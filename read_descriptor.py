@@ -1,10 +1,11 @@
-from xml.dom import minidom
+from defusedxml import minidom
 import os,sys
 
 class read_descriptor():
     def __init__(self, VarDescriptorFile):
-        
-        xmldoc = minidom.parse(VarDescriptorFile)
+
+        with open(VarDescriptorFile, "r") as f:
+            xmldoc = minidom.parse(f)
         
             
         self.NATIVE_VARS=list()

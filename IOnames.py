@@ -1,4 +1,4 @@
-from xml.dom import minidom
+from defusedxml import minidom
 import datetime
 
 class filenamer():
@@ -15,7 +15,8 @@ class filenamer():
 
 class IOnames():
     def __init__(self,xmlfilename='IOnames.xml'):
-        xmldoc = minidom.parse(xmlfilename)
+        with open(xmlfilename, "r") as f:
+            xmldoc = minidom.parse(f)
         
         NODE=xmldoc.getElementsByTagName("input")[0]
         prefix =  str(NODE.getAttribute('prefix'))

@@ -75,6 +75,8 @@ elif basins == "RIVERS":
     from bitsea.basins import RiverBoxes as OGS
 elif basins == "COASTAL12NM":
     from bitsea.basins import COASTAL12nm as OGS
+elif basins == "Atl":
+    from bitsea.basins import Atl as OGS
 import mpi4py.MPI
 
 COAST_INDEX = 1

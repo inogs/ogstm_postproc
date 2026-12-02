@@ -1,4 +1,7 @@
 import argparse
+from bitsea.utilities.argparse_types import existing_dir_path
+from bitsea.utilities.argparse_types import existing_file_path
+from bitsea.utilities.argparse_types import generic_path
 
 def argument():
     parser = argparse.ArgumentParser(description = '''
@@ -29,7 +32,7 @@ def argument():
                                 ''')
         
     parser.add_argument(   '--inputdir', '-i',
-                                type = str,
+                                type = existing_dir_path,
                                 required =True,
                                 help = '''
                                 Path of the 1st input directory. Usually it is the MODEL/AVE_FREQ_1/ directory produced by ogstm.xx.
@@ -37,7 +40,7 @@ def argument():
                                 ''')
     
     parser.add_argument(   '--aggregatedir', '-a',
-                                type = str,
+                                type = generic_path,
                                 required =True,
                                 help = '''
                                 Path of the 2nd input directory. Usually it is the TMP directory produced by postproc.py.
@@ -58,7 +61,7 @@ def argument():
                                  ''')
     
     parser.add_argument(   '--descriptor',"-d",
-                                type = str,
+                                type = existing_file_path,
                                 default = "VarDescriptor_1.xml",
                                 help = 'VarDescriptor_1.xml, or the complete path') 
     
@@ -72,9 +75,12 @@ def argument():
                                 If it is a directory, it has to contain multiple files with the same infos,
                                 punti_yyyymmdd-hh:MM:ss.dat ''')
     parser.add_argument(   '--ionames',
-                                type = str,
+                                type = existing_file_path,
                                 default="IOnames.xml",
                                 help = '''Path of IOnames file''')
+    parser.add_argument(   '--yyyy-mm',action='store_true',
+                                help = '''Search in yyyy/mm subdirectories, instead of inputdir'''
+                        )
 
     return parser.parse_args()
 
@@ -86,23 +92,30 @@ args = argument()
 import scipy.io as NC
 import netCDF4 as NC4
 from bitsea.commons.dataextractor import DataExtractor
-import glob
 import os
 import numpy as np
 import read_descriptor
 import IOnames as IOname
 from maskload import *
 import GB_lib
+from bitsea.commons.Timelist import TimeList
 from bitsea.commons.utils import addsep
 from pathlib import Path
 
-INPUT_AVEDIR = addsep(args.inputdir)
-AGGREGATE_AVEDIR = addsep(args.aggregatedir)
+INPUT_AVEDIR = args.inputdir
+AGGREGATE_AVEDIR = args.aggregatedir
 TMPDIR       = addsep(args.tmpdir)
 BASEDIR      = addsep(args.outdir)
 ionamesfile  = args.ionames
 IOnames      = IOname.IOnames(ionamesfile)
 filtervar    = args.var
+
+if args.yyyy_mm:
+    searchstr="????/??/" + args.avelist
+else:
+    searchstr=args.avelist
+
+TL = TimeList.fromfilenames(None, INPUT_AVEDIR, searchstr, filtervar=filtervar, prefix=IOnames.Input.prefix,dateformat=IOnames.Input.dateformat)
 
 doPointProfiles = False
 if args.pointslist:
@@ -376,8 +389,8 @@ def getAllStatistics(var,objfileP,objfileI):
             
             coast = COASTNESS_LIST[icoast]
             smask = m & COASTNESS[coast]
-            PROFILES [isub,icoast,:,:] = ProfilesStats(smask, flagSort=True)
-            INTEGRALS[isub,icoast,:,:] = Vol_Integrals(smask, flagSort=True)
+            PROFILES [isub,icoast,:,:] = ProfilesStats(smask, flagSort=False)
+            #INTEGRALS[isub,icoast,:,:] = Vol_Integrals(smask, flagSort=True)
         
         
     
@@ -570,11 +583,9 @@ if rank==0 :
         if doStatistics:    os.system("mkdir -p " + DIR)
     for DIR in [OUTPUT_DIR_PRO, TMPDIR]:
         if doPointProfiles: os.system("mkdir -p " + DIR)
-    print(INPUT_AVEDIR + args.avelist)
+    print(INPUT_AVEDIR , args.avelist)
     
-aveLIST = glob.glob(INPUT_AVEDIR + args.avelist)
-if not filtervar is None:
-    aveLIST=[f for f in aveLIST if filtervar in os.path.basename(f) ]
+aveLIST = TL.filelist
 if (doPointProfiles and Is_points_dir):
     aveLIST=[f for f in aveLIST if has_point_profile(f)]
 aveLIST.sort()
